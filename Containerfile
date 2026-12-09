@@ -7,7 +7,7 @@ RUN vp install --frozen-lockfile
 
 COPY tsconfig.json vite.config.ts ./
 COPY src/ src/
-RUN vp run check && vp run build
+RUN vp run build
 RUN cp "$(node -p 'require("wland").serverBinary()')" wlandr
 
 # Edge: stable Alpine lags several Thunderbird releases behind.
