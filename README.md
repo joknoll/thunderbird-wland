@@ -32,12 +32,12 @@ Images built on this one add to Thunderbird without changing the desktop:
 
 ```sh
 vp install
-vp run check
+vp run check        # vp check, and svelte-check for the components
 vp run build        # the desktop page, into dist/
 vp run build:image  # the image, as localhost/thunderbird-wland:dev
 ```
 
-- `src`: the desktop page: wland’s client, and a pull-down handle to switch windows.
+- `src`: the desktop page, a Svelte app. `desktop.svelte.ts` makes wland’s windows reactive; `App.svelte` and `WindowMenu.svelte` draw the pull-down handle to switch windows.
 - `.github/workflows/image.yml`: builds and publishes the image.
 - `container`: the entrypoint, Thunderbird’s default prefs, GTK settings and a `bwrap` wrapper.
 
