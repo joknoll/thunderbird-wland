@@ -6,9 +6,9 @@ The image uses [wland](https://www.npmjs.com/package/wland), which serves the de
 ## Run
 
 ```sh
-podman run -d --name thunderbird --init --shm-size=1g \
-  --publish 127.0.0.1:3001:3001 \
-  --volume thunderbird-profile:/profile \
+podman run -d --name thunderbird \
+  -p 127.0.0.1:3001:3001 \
+  -v thunderbird-profile:/profile \
   ghcr.io/joknoll/thunderbird-wland:latest
 ```
 
