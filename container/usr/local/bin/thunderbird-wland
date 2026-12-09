@@ -34,6 +34,16 @@ until [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do
   sleep 0.1
 done
 
+# The image's look: its stylesheets go into the profile unless someone removed their first line.
+theme=/usr/local/share/thunderbird-wland/chrome
+marker=$(head -n 1 "$theme/userChrome.css")
+mkdir -p /profile/chrome
+for sheet in userChrome.css userContent.css; do
+  if [ ! -e "/profile/chrome/$sheet" ] || [ "$(head -n 1 "/profile/chrome/$sheet")" = "$marker" ]; then
+    cp "$theme/$sheet" "/profile/chrome/$sheet"
+  fi
+done
+
 # Start Thunderbird again when it exits or is closed.
 (
   while :; do

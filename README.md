@@ -14,6 +14,10 @@ podman run -d --name thunderbird \
 
 Open [http://127.0.0.1:3001](http://127.0.0.1:3001) to set up Thunderbird. It keeps syncing when the tab is closed. The desktop has no login, so keep it bound to localhost or protect it with an authenticated proxy; do not expose it publicly.
 
+## Look
+
+The image brings a calm theme and a phone layout: on a narrow screen, folders become a row of chips above the message list, a selected message opens below the list, and every window fills the screen. The theme's stylesheets are copied into the profile's `chrome` folder at every start. To keep your own changes, delete the first line of `userChrome.css` or `userContent.css`. The image's default preferences, such as `yyyy-mm-dd` dates, can be changed in Thunderbird's settings.
+
 ## Images
 
 The published image is `ghcr.io/joknoll/thunderbird-wland:latest`, rebuilt weekly with Alpine security updates.
