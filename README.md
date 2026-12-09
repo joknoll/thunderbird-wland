@@ -21,8 +21,6 @@ Open http://127.0.0.1:3001 and set up your accounts; sign-in pages open inside T
 - `latest` from `main`, and rebuilt every week with Alpine’s security updates.
 - `0.1.0` and `0.1` from a release tagged `v0.1.0`. These are not rebuilt: build on `latest`, or move to the next release.
 
-The repository is private, so run `podman login ghcr.io` first.
-
 ## Build on it
 
 Images built on this one add to Thunderbird without changing the desktop:
