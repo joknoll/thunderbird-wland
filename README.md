@@ -1,8 +1,10 @@
 # thunderbird-wland
 
-Thunderbird in a browser tab. The image runs Thunderbird on Alpine Linux and shows its windows in the browser with [wland](https://www.npmjs.com/package/wland): the relay `wlandr` serves the desktop page and Thunderbird’s windows on port `3001`.
+Run Thunderbird in a container and use its desktop from a browser tab. The image includes Thunderbird and [wland](https://www.npmjs.com/package/wland), which serves the desktop and Thunderbird windows on port `3001`.
 
-## Run it
+## Run
+
+Create a persistent profile volume and start the image:
 
 ```sh
 podman volume create thunderbird-profile
@@ -12,33 +14,30 @@ podman run -d --name thunderbird --init --shm-size=1g \
   ghcr.io/joknoll/thunderbird-wland:latest
 ```
 
-Open http://127.0.0.1:3001 and set up your accounts; sign-in pages open inside Thunderbird. The desktop has no login: publish it only on `127.0.0.1`, or behind a proxy that asks for one. Thunderbird keeps running and syncing with no tab open.
+Open [http://127.0.0.1:3001](http://127.0.0.1:3001) to set up Thunderbird. Sign-in pages open inside Thunderbird. The profile volume keeps account data between container runs, and Thunderbird continues syncing when the browser tab is closed.
+
+**Security:** The desktop has no login. Bind it to `127.0.0.1` as shown, or put it behind a proxy that requires authentication. Do not expose port `3001` publicly.
 
 ## Images
 
-`ghcr.io/joknoll/thunderbird-wland` is published by `.github/workflows/image.yml`:
+The published image is `ghcr.io/joknoll/thunderbird-wland`. The workflow at [`.github/workflows/image.yml`](.github/workflows/image.yml) publishes `latest` from `main` and rebuilds it weekly with Alpine security updates. A release tagged `v0.1.0` publishes `0.1.0` and `0.1`; versioned tags are not rebuilt. Use `latest` for ongoing security updates.
 
-- `latest` from `main`, and rebuilt every week with Alpine’s security updates.
-- `0.1.0` and `0.1` from a release tagged `v0.1.0`. These are not rebuilt: build on `latest`, or move to the next release.
+## Extend
 
-## Build on it
+Derived images can add policies or run checks before starting Thunderbird:
 
-Images built on this one add to Thunderbird without changing the desktop:
-
-- `policies.json` is free: put it in `/usr/lib/thunderbird/distribution/`, for example to install an add-on. This image sets its prefs in `/usr/lib/thunderbird/defaults/pref/thunderbird-wland.js` instead.
-- To check something before start, use your own entrypoint and end it with `exec /usr/local/bin/thunderbird-wland`.
+- Add `policies.json` at `/usr/lib/thunderbird/distribution/`. The image's default preferences are in `/usr/lib/thunderbird/defaults/pref/thunderbird-wland.js`.
+- Replace the entrypoint for startup checks, then finish with `exec /usr/local/bin/thunderbird-wland`.
 
 ## Develop
 
+Requires [pnpm](https://pnpm.io/) and Podman for building the image.
+
 ```sh
 vp install
-vp run check        # vp check, and svelte-check for the components
-vp run build        # the desktop page, into dist/
-vp run build:image  # the image, as localhost/thunderbird-wland:dev
+vp run check        # lint and type checks, including svelte-check
+vp run build        # build the desktop page into dist/
+vp run build:image  # build localhost/thunderbird-wland:dev
 ```
 
-- `src`: the desktop page, a Svelte app. `desktop.svelte.ts` makes wland’s windows reactive; `App.svelte` and `WindowMenu.svelte` draw the pull-down handle to switch windows.
-- `.github/workflows/image.yml`: builds and publishes the image.
-- `container`: the entrypoint, Thunderbird’s default prefs, GTK settings and a `bwrap` wrapper.
-
-The desktop page and `wlandr` come from the same locked `wland` package, so they always match.
+The desktop is a Svelte app in `src/`. The container entrypoint, preferences, GTK settings, and `bwrap` wrapper live in `container/`. The desktop page and `wlandr` are built from the same locked `wland` package version.

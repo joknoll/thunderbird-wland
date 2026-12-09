@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { Desktop, isFront, shortTitle } from "./desktop.svelte.ts";
-  import WindowMenu from "./WindowMenu.svelte";
+  import { Desktop, isFront, shortTitle } from "./lib/desktop.svelte.ts";
+  import Handle from "./lib/Handle.svelte";
+  import WindowMenu from "./lib/WindowMenu.svelte";
 
   const desktop = new Desktop();
   const windows = $derived(desktop.windows);
   const front = $derived(windows.find(isFront));
   const canSwitch = $derived(windows.length > 1 || windows.some((w) => w.minimized));
-  /** What the handle reports instead of the windows, if the link has a problem. */
   const problem = $derived.by(() => {
     switch (desktop.connection) {
       case "reconnecting":
@@ -19,32 +19,68 @@
         return undefined;
     }
   });
-
-  // The handle never takes DOM focus: that would take the keyboard from Thunderbird.
-  const keepFocus = (event: MouseEvent) => event.preventDefault();
 </script>
 
 <svelte:head>
   <title>{front ? `${shortTitle(front.title)} — Thunderbird` : "Thunderbird"}</title>
 </svelte:head>
 
-<!-- wland draws Thunderbird's windows in here and owns everything inside. -->
-<div id="desktop" {@attach desktop.attach}></div>
+<div class="desktop" {@attach desktop.attach}></div>
 
-<!-- The handle hangs from the top edge only when there is something to pull down:
-     a connection problem, another window or a minimized one. -->
 {#if problem}
-  <div id="handle" data-state={desktop.connection} role="presentation" onmousedown={keepFocus}>
-    <p id="status" role="status">
+  <Handle tone={desktop.connection === "elsewhere" ? "info" : "warning"}>
+    <p class="status" role="status">
       {problem}
       {#if desktop.connection === "elsewhere"}
-        <!-- No reload on its own: that would take the session straight back from the other tab. -->
+        <!-- Only on request: reloading by itself would take the session straight back. -->
         <button type="button" onclick={() => location.reload()}>Use here</button>
       {/if}
     </p>
-  </div>
+  </Handle>
 {:else if windows.length === 0}
-  <p id="hint">Waiting for Thunderbird</p>
+  <p class="hint">Waiting for Thunderbird</p>
 {:else if canSwitch}
-  <WindowMenu {windows} {keepFocus} />
+  <WindowMenu {windows} />
 {/if}
+
+<style>
+  /* wland owns every child; the element's size is the screen size Thunderbird sees. */
+  .desktop {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .hint {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 14px;
+    pointer-events: none;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0 12px;
+  }
+
+  .status:has(button) {
+    padding-right: 3px;
+  }
+
+  .status button {
+    height: 21px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+</style>
