@@ -1,4 +1,4 @@
-# Build: check and build the desktop page with Vite+, and take the wlandr relay from the wland package.
+# Build the desktop page and take wlandr from the same wland package.
 FROM ghcr.io/voidzero-dev/vite-plus:1.9.0@sha256:38d54c0a5edf4bf717d912b0e3695ccccbb94c9663f6b0e42af6a6ab9d1c06ef AS build
 WORKDIR /app
 
@@ -9,12 +9,10 @@ COPY --chown=vp:vp tsconfig.json vite.config.ts ./
 COPY --chown=vp:vp src/ src/
 RUN vp run check && vp run build
 
-# The relay must match the desktop's wland client, so it comes from the same locked package.
 RUN relay=$(node --input-type=module -e 'import { serverBinary } from "wland"; console.log(serverBinary("linux", "x64"))') \
  && install -m 0755 "$relay" /app/wlandr
 
-# Runtime: Thunderbird, shown in the browser by wlandr on port 3001.
-# Alpine edge, because stable Alpine lags several Thunderbird releases behind.
+# Edge: stable Alpine lags several Thunderbird releases behind.
 FROM docker.io/library/alpine:edge
 RUN apk add --no-cache thunderbird dbus font-cantarell font-noto
 

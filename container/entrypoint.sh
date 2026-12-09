@@ -1,6 +1,5 @@
 #!/bin/sh
-# Starts the wland relay, then keeps Thunderbird running in it.
-# Images built on this one can run their own checks first and then exec this script.
+# Images built on this one can run their own checks, then exec this script.
 set -eu
 
 if [ "$#" -ne 0 ]; then
@@ -22,9 +21,7 @@ stop() {
 }
 trap 'stop 0' TERM INT HUP
 
-# Session profile: the compositor runs in the relay, so Thunderbird keeps running and syncing
-# with no browser tab open. The desktop has no login: publish 3001 only on 127.0.0.1 or to a
-# proxy that asks for one (README).
+# Session profile: the compositor lives in the relay, so Thunderbird keeps syncing with no tab open.
 wlandr --profile session --host 0.0.0.0 --port 3001 --display "$WAYLAND_DISPLAY" --xwayland off \
   --web-root /usr/local/share/thunderbird-wland/desktop &
 relay=$!
@@ -37,7 +34,7 @@ until [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do
   sleep 0.1
 done
 
-# Keep Thunderbird running: start it again when it exits or is closed.
+# Start Thunderbird again when it exits or is closed.
 (
   while :; do
     dbus-run-session -- thunderbird --no-remote --profile /profile || true
