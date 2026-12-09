@@ -2,15 +2,13 @@
 FROM ghcr.io/voidzero-dev/vite-plus:1.9.0 AS build
 WORKDIR /app
 
-COPY --chown=vp:vp package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN vp install --frozen-lockfile
 
-COPY --chown=vp:vp tsconfig.json vite.config.ts ./
-COPY --chown=vp:vp src/ src/
+COPY tsconfig.json vite.config.ts ./
+COPY src/ src/
 RUN vp run check && vp run build
-
-RUN relay=$(node --input-type=module -e 'import { serverBinary } from "wland"; console.log(serverBinary("linux", "x64"))') \
- && install -m 0755 "$relay" /app/wlandr
+RUN cp "$(node -p 'require("wland").serverBinary()')" wlandr
 
 # Edge: stable Alpine lags several Thunderbird releases behind.
 FROM docker.io/library/alpine:edge
@@ -19,10 +17,10 @@ RUN apk add --no-cache thunderbird dbus font-cantarell font-noto
 RUN adduser -D -u 1000 tb \
  && install -d -m 0700 -o 1000 -g 1000 /profile
 
-COPY --chmod=0755 container/entrypoint.sh /usr/local/bin/thunderbird-wland
-COPY --chmod=0755 container/bwrap.sh /usr/local/bin/bwrap
-COPY --chmod=0644 container/thunderbird-wland.js /usr/lib/thunderbird/defaults/pref/thunderbird-wland.js
-COPY --chmod=0644 container/gtk-settings.ini /etc/xdg/gtk-3.0/settings.ini
+COPY container/entrypoint.sh /usr/local/bin/thunderbird-wland
+COPY container/bwrap.sh /usr/local/bin/bwrap
+COPY container/thunderbird-wland.js /usr/lib/thunderbird/defaults/pref/thunderbird-wland.js
+COPY container/gtk-settings.ini /etc/xdg/gtk-3.0/settings.ini
 COPY --from=build --chown=0:0 /app/wlandr /usr/local/bin/wlandr
 COPY --from=build --chown=0:0 /app/dist/ /usr/local/share/thunderbird-wland/desktop/
 
