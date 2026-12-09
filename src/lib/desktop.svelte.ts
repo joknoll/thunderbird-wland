@@ -1,6 +1,7 @@
 import { createSubscriber } from "svelte/reactivity";
 import { createWland, type Event as WlandEvent, type WindowEntry, type Wland } from "wland/client";
 import wasm from "wland/wland.wasm?url";
+import { SoftKeyboard } from "./soft-keyboard.ts";
 
 /** wland reconnects a dropped link by itself; "elsewhere" means another tab took the session. */
 export type Connection = "connecting" | "open" | "reconnecting" | "elsewhere" | "failed";
@@ -11,6 +12,8 @@ export class Desktop {
   failure = $state("");
 
   #wl: Wland | undefined;
+  #keyboard = new SoftKeyboard();
+  #detachKeyboard = () => {};
   #changed = () => {};
   #subscribe = createSubscriber((update) => {
     this.#changed = update;
@@ -35,6 +38,7 @@ export class Desktop {
       (wl) => {
         if (removed) return wl.dispose();
         this.#wl = wl;
+        this.#detachKeyboard = this.#keyboard.attach(wl, container);
         this.#changed();
       },
       (error: unknown) => {
@@ -44,12 +48,14 @@ export class Desktop {
     );
     return () => {
       removed = true;
+      this.#detachKeyboard();
       this.#wl?.dispose();
       this.#wl = undefined;
     };
   };
 
   #onEvent(event: WlandEvent) {
+    this.#keyboard.handle(event);
     switch (event.type) {
       case "open":
         this.connection = "open";
