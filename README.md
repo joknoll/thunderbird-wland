@@ -1,22 +1,18 @@
 # thunderbird-wland
 
-Run Thunderbird in a container and use its desktop from a browser tab. The image includes Thunderbird and [wland](https://www.npmjs.com/package/wland), which serves the desktop and Thunderbird windows on port `3001`.
+Thunderbird in the browser as a container image.
+The image uses [wland](https://www.npmjs.com/package/wland), which serves the desktop and Thunderbird windows on port `3001`.
 
 ## Run
 
-Create a persistent profile volume and start the image:
-
 ```sh
-podman volume create thunderbird-profile
 podman run -d --name thunderbird --init --shm-size=1g \
   --publish 127.0.0.1:3001:3001 \
   --volume thunderbird-profile:/profile \
   ghcr.io/joknoll/thunderbird-wland:latest
 ```
 
-Open [http://127.0.0.1:3001](http://127.0.0.1:3001) to set up Thunderbird. Sign-in pages open inside Thunderbird. The profile volume keeps account data between container runs, and Thunderbird continues syncing when the browser tab is closed.
-
-**Security:** The desktop has no login. Bind it to `127.0.0.1` as shown, or put it behind a proxy that requires authentication. Do not expose port `3001` publicly.
+Open [http://127.0.0.1:3001](http://127.0.0.1:3001) to set up Thunderbird. The named volume preserves your profile across runs and Thunderbird keeps syncing when the tab is closed. The desktop has no login, so keep it bound to localhost or protect it with an authenticated proxy; do not expose it publicly.
 
 ## Images
 
@@ -30,8 +26,6 @@ Derived images can add policies or run checks before starting Thunderbird:
 - Replace the entrypoint for startup checks, then finish with `exec /usr/local/bin/thunderbird-wland`.
 
 ## Develop
-
-Requires [pnpm](https://pnpm.io/) and Podman for building the image.
 
 ```sh
 vp install
