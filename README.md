@@ -1,0 +1,36 @@
+# thunderbird-wland
+
+Thunderbird in a browser tab. The image runs Thunderbird on Alpine Linux and shows its windows in the browser with [wland](https://www.npmjs.com/package/wland): the relay `wlandr` serves the desktop page and Thunderbird’s windows on port `3001`.
+
+## Run it
+
+```sh
+podman volume create thunderbird-profile
+podman run -d --name thunderbird --init --shm-size=1g \
+  --publish 127.0.0.1:3001:3001 \
+  --volume thunderbird-profile:/profile \
+  localhost/thunderbird-wland:dev
+```
+
+Open http://127.0.0.1:3001 and set up your accounts; sign-in pages open inside Thunderbird. The desktop has no login: publish it only on `127.0.0.1`, or behind a proxy that asks for one. Thunderbird keeps running and syncing with no tab open.
+
+## Build on it
+
+Images built on this one add to Thunderbird without changing the desktop:
+
+- `policies.json` is free: put it in `/usr/lib/thunderbird/distribution/`, for example to install an add-on. This image sets its prefs in `/usr/lib/thunderbird/defaults/pref/thunderbird-wland.js` instead.
+- To check something before start, use your own entrypoint and end it with `exec /usr/local/bin/thunderbird-wland`.
+
+## Develop
+
+```sh
+vp install
+vp run check
+vp run build        # the desktop page, into dist/
+vp run build:image  # the image, as localhost/thunderbird-wland:dev
+```
+
+- `src`: the desktop page: wland’s client, and a pull-down handle to switch windows.
+- `container`: the entrypoint, Thunderbird’s default prefs, GTK settings and a `bwrap` wrapper.
+
+The desktop page and `wlandr` come from the same locked `wland` package, so they always match.
