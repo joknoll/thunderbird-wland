@@ -1,8 +1,8 @@
 {
   "name": "thunderbird-wland",
   "version": "0.1.0",
-  "description": "Thunderbird in a browser tab: a container image with Thunderbird and the wland relay.",
   "private": true,
+  "description": "Thunderbird in a browser tab: a container image with Thunderbird and the wland relay.",
   "type": "module",
   "scripts": {
     "build": "vp build",

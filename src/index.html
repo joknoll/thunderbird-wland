@@ -1,20 +1,39 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Thunderbird</title>
-</head>
-<body>
-<div id="desktop"></div>
-<!-- The handle shows only when there is something to pull down: other windows or a connection problem. -->
-<div id="handle" hidden>
-  <button id="toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"></button>
-  <p id="status" role="status"></p>
-</div>
-<div id="menu" role="menu" aria-label="Windows" hidden></div>
-<p id="hint">Waiting for Thunderbird</p>
-<script type="module" src="./main.ts"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Thunderbird</title>
+    <link rel="icon" type="image/svg+xml" href="./thunderbird.svg" />
+  </head>
+  <body>
+    <!-- wland draws Thunderbird's windows in here and owns everything inside. -->
+    <div id="desktop"></div>
+
+    <!-- Until the first window appears. -->
+    <p id="hint">Waiting for Thunderbird</p>
+
+    <!-- A tab hanging from the top edge. It shows only when there is something to pull down:
+         another window, a minimized one, or a connection problem. -->
+    <div id="handle" hidden>
+      <button
+        id="toggle"
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-controls="menu"
+      ></button>
+      <p id="status" role="status">
+        <span id="status-text"></span>
+        <!-- After another tab took the session over. -->
+        <button id="take-back" type="button" hidden>Use here</button>
+      </p>
+    </div>
+
+    <!-- The window list the handle pulls down. -->
+    <div id="menu" role="menu" aria-label="Windows" hidden></div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
 </html>

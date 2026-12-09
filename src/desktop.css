@@ -122,7 +122,8 @@ button {
   padding: 0 12px;
 }
 
-#handle[data-state="lost"] {
+#handle[data-state="reconnecting"],
+#handle[data-state="failed"] {
   height: 26px;
   border-color: var(--warn-line);
   background: var(--warn);

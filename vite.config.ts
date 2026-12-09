@@ -6,5 +6,4 @@ export default defineConfig({
   base: "./",
   build: { outDir: "../dist", emptyOutDir: true, target: "es2022" },
   lint: { options: { typeAware: true, typeCheck: true } },
-  fmt: { ignorePatterns: ["src/index.html"] },
 });

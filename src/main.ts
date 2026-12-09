@@ -1,127 +1,146 @@
-import { createWland, type Wland } from "wland/client";
+// Thunderbird in a browser tab. wland draws Thunderbird's windows into #desktop; a handle at
+// the top edge switches between windows and reports when the link to the relay is down.
+import { createWland, type Event as WlandEvent, type WindowEntry, type Wland } from "wland/client";
 import wasm from "wland/wland.wasm?url";
 import "./desktop.css";
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const handle = $("handle");
-const toggle = $<HTMLButtonElement>("toggle");
-const status = $("status");
-const menu = $("menu");
-const hint = $("hint");
-// Thunderbird appends its name to every window title; the handle has no room for it.
-const shortTitle = (title: string) =>
-  title.replace(/ [-–—] (Mozilla )?Thunderbird$/, "") || "Untitled";
-let wl: Wland | undefined;
-let connection: "connecting" | "open" | "lost" | "elsewhere" = "connecting";
+/** The link to wlandr. wland reconnects a dropped session link by itself, with back-off. */
+type Connection = "connecting" | "open" | "reconnecting" | "elsewhere" | "failed";
 
-// The handle and the menu never take DOM focus: that would take the keyboard from the focused window.
+const desktop = byId("desktop");
+const hint = byId("hint");
+const handle = byId("handle");
+const toggle = byId<HTMLButtonElement>("toggle");
+const statusText = byId("status-text");
+const takeBack = byId<HTMLButtonElement>("take-back");
+const menu = byId("menu");
+
+let wl: Wland | undefined;
+let connection: Connection = "connecting";
+let failure = "";
+
+// The handle and the menu never take DOM focus: that would take the keyboard from Thunderbird.
 for (const el of [handle, menu]) el.addEventListener("mousedown", (e) => e.preventDefault());
 
-toggle.onclick = () => (menu.hidden ? openMenu() : closeMenu());
+toggle.addEventListener("click", () => setMenuOpen(menu.hidden === true));
+// Another tab has the session and this one stays closed until asked: reloading on its own would
+// take the session straight back and start a tug of war.
+takeBack.addEventListener("click", () => location.reload());
+// Capture phase: wland's own listeners must not hide these from the menu.
 addEventListener(
   "pointerdown",
   (e) => {
     const target = e.target as Node;
-    if (!menu.hidden && !menu.contains(target) && !toggle.contains(target)) closeMenu();
+    if (!menu.contains(target) && !toggle.contains(target)) setMenuOpen(false);
   },
   true,
 );
-addEventListener(
-  "keydown",
-  (e) => {
-    if (e.key === "Escape") closeMenu();
-  },
-  true,
-);
-addEventListener("blur", closeMenu);
+addEventListener("keydown", (e) => e.key === "Escape" && setMenuOpen(false), true);
+addEventListener("blur", () => setMenuOpen(false));
 
-function openMenu() {
-  renderMenu();
-  menu.hidden = false;
-  toggle.setAttribute("aria-expanded", "true");
+try {
+  wl = await createWland({ container: desktop, wasm, onWindowsChange: render, onEvent });
+  render();
+} catch (error) {
+  failure = `Could not start: ${String(error)}`;
+  setConnection("failed");
 }
 
-function closeMenu() {
-  menu.hidden = true;
-  toggle.setAttribute("aria-expanded", "false");
+function onEvent(event: WlandEvent) {
+  switch (event.type) {
+    case "open":
+      setConnection("open");
+      break;
+    case "close":
+      setConnection(event.takenOver ? "elsewhere" : "reconnecting");
+      break;
+    case "error":
+      console.warn("wland:", event.detail);
+      break;
+  }
 }
 
-function renderMenu() {
-  const list = wl ? wl.windows() : [];
-  menu.replaceChildren(
-    ...list.map((w) => {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.setAttribute("role", "menuitemradio");
-      item.setAttribute("aria-checked", String(w.focused && !w.minimized));
-      item.textContent = shortTitle(w.title);
-      if (w.minimized) item.className = "minimized";
-      // Raising also restores a minimized window.
-      item.onclick = () => {
-        closeMenu();
-        w.raise();
-      };
-      return item;
-    }),
-  );
+function setConnection(next: Connection) {
+  connection = next;
+  render();
 }
 
 function render() {
-  const list = wl ? wl.windows() : [];
-  // While the first connection is being made, the page shows only the hint.
-  const problem = connection === "lost" || connection === "elsewhere";
-  const hidden = list.some((w) => w.minimized);
-  const choice = list.length > 1 || hidden;
-  hint.hidden = list.length > 0 || problem;
-  handle.hidden = !problem && !choice;
-  handle.dataset.state = problem ? connection : "windows";
-  toggle.hidden = problem || !choice;
-  status.hidden = !problem;
+  const list = windows();
+  const problem = statusMessage();
+  const canSwitch = list.length > 1 || list.some((w) => w.minimized);
+
+  hint.hidden = list.length > 0 || problem !== undefined;
+  handle.hidden = problem === undefined && !canSwitch;
+  handle.dataset.state = problem === undefined ? "windows" : connection;
+  toggle.hidden = problem !== undefined;
   toggle.textContent = `${list.length} ${list.length === 1 ? "window" : "windows"}`;
-  if (problem || !choice) closeMenu();
-  if (!menu.hidden) renderMenu();
-  const focused = list.find((w) => w.focused && !w.minimized);
-  document.title = focused ? `${shortTitle(focused.title)} — Thunderbird` : "Thunderbird";
+  statusText.parentElement!.hidden = problem === undefined;
+  statusText.textContent = problem ?? "";
+  takeBack.hidden = connection !== "elsewhere";
+
+  if (handle.hidden || toggle.hidden) setMenuOpen(false);
+  else if (!menu.hidden) renderMenu();
+
+  const front = list.find(isFront);
+  document.title = front ? `${shortTitle(front.title)} — Thunderbird` : "Thunderbird";
 }
 
-function setConnection(state: typeof connection, text: string, action?: HTMLElement) {
-  connection = state;
-  status.textContent = text;
-  if (action) status.append(action);
-  render();
+/** What the handle says instead of the window count, if anything. */
+function statusMessage(): string | undefined {
+  switch (connection) {
+    case "reconnecting":
+      return "Reconnecting…";
+    case "elsewhere":
+      return "Open in another tab";
+    case "failed":
+      return failure;
+    default:
+      return undefined;
+  }
 }
 
-try {
-  wl = await createWland({
-    container: $("desktop"),
-    wasm,
-    onWindowsChange: render,
-    onEvent(ev) {
-      switch (ev.type) {
-        case "open":
-          setConnection("open", "");
-          break;
-        case "error":
-          console.warn("wland:", ev.detail);
-          break;
-        case "close":
-          // Taken over by another tab: no automatic reload, that would take the session
-          // straight back (ping-pong); the user decides.
-          if (ev.takenOver) {
-            const back = document.createElement("button");
-            back.type = "button";
-            back.textContent = "Use here";
-            back.onclick = () => location.reload();
-            setConnection("elsewhere", "Open in another tab", back);
-          } else {
-            setConnection("lost", "Reconnecting…");
-            setTimeout(() => location.reload(), 3000);
-          }
-          break;
-      }
-    },
+function setMenuOpen(open: boolean) {
+  if (open) renderMenu();
+  menu.hidden = !open;
+  toggle.setAttribute("aria-expanded", String(open));
+}
+
+function renderMenu() {
+  menu.replaceChildren(...windows().map(menuItem));
+}
+
+function menuItem(win: WindowEntry): HTMLButtonElement {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.role = "menuitemradio";
+  item.ariaChecked = String(isFront(win));
+  item.textContent = shortTitle(win.title);
+  item.classList.toggle("minimized", win.minimized);
+  item.addEventListener("click", () => {
+    setMenuOpen(false);
+    // Raising also restores a minimized window.
+    win.raise();
   });
-  render();
-} catch (e) {
-  setConnection("lost", `Could not start: ${String(e)}`);
+  return item;
+}
+
+function windows(): WindowEntry[] {
+  return wl?.windows() ?? [];
+}
+
+/** The window the keyboard is in: the one the menu ticks and the tab title names. */
+function isFront(win: WindowEntry): boolean {
+  return win.focused && !win.minimized;
+}
+
+/** Thunderbird appends its name to every window title; the handle has no room for it. */
+function shortTitle(title: string): string {
+  return title.replace(/ [-–—] (Mozilla )?Thunderbird$/, "") || "Untitled";
+}
+
+function byId<T extends HTMLElement = HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`index.html has no #${id}`);
+  return element as T;
 }
