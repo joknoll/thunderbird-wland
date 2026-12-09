@@ -1,4 +1,4 @@
 node_modules
-dist
+container/usr/local/share/thunderbird-wland/desktop
 *.log
 .DS_Store
