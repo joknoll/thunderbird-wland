@@ -1,5 +1,5 @@
 # Build the desktop page and take wlandr from the same wland package.
-FROM ghcr.io/voidzero-dev/vite-plus:1.9.0@sha256:38d54c0a5edf4bf717d912b0e3695ccccbb94c9663f6b0e42af6a6ab9d1c06ef AS build
+FROM ghcr.io/voidzero-dev/vite-plus:1.9.0 AS build
 WORKDIR /app
 
 COPY --chown=vp:vp package.json pnpm-lock.yaml pnpm-workspace.yaml ./
