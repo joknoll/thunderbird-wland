@@ -2,7 +2,6 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
-!.node-version
 !tsconfig.json
 !vite.config.ts
 !src/

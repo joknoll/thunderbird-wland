@@ -2,7 +2,7 @@
 FROM ghcr.io/voidzero-dev/vite-plus:1.9.0@sha256:38d54c0a5edf4bf717d912b0e3695ccccbb94c9663f6b0e42af6a6ab9d1c06ef AS build
 WORKDIR /app
 
-COPY --chown=vp:vp package.json pnpm-lock.yaml pnpm-workspace.yaml .node-version ./
+COPY --chown=vp:vp package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN vp install --frozen-lockfile
 
 COPY --chown=vp:vp tsconfig.json vite.config.ts ./
