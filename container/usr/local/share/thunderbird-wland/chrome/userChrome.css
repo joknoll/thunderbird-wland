@@ -442,6 +442,59 @@ notification-message[type="warning"] {
 /* Header and body share the list's canvas instead of the frame colour. */
 #messagepanebox { background-color: var(--ui-canvas) !important; }
 
+/* 13. No top bar on the mail tab ------------------------------------------- */
+
+/* WHY: the top bar held little but the search. On the mail tab, the search and the two menus sit at
+   the top of the folder column instead, and the list and the reading pane reach the top of the
+   window. Other tabs, such as Settings, keep the bar. Add-on buttons stay out of sight; add-ons
+   remain under ☰ → Add-ons and Themes. */
+:root { --calm-folders: 272px; --calm-bar: 52px; }
+
+/* No add-on buttons, no window buttons: ☰ → Quit closes Thunderbird. */
+#unifiedToolbarContent > .extension-action,
+#unifiedToolbarContent > .spacer,
+.titlebar-buttonbox-container { display: none !important; }
+
+@media (min-width: 701px) {
+  /* The folder column has one width, so the search above it lines up. */
+  body { --folderPaneSplitter-width: var(--calm-folders) !important; }
+  #folderPaneSplitter { pointer-events: none !important; opacity: 0 !important; }
+  #folderPane:not(.collapsed-by-splitter) { padding-block-start: var(--calm-bar) !important; }
+
+  /* The list and the reading pane are rounded cards on the window's grey. */
+  body:has(> #folderPane) {
+    background-color: var(--ui-chrome) !important;
+    padding: 8px 8px 8px 0 !important;
+    box-sizing: border-box !important;
+  }
+  #threadPane,
+  #messagePane {
+    background-color: var(--ui-canvas) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--ui-line) !important;
+  }
+  #messagePaneSplitter { min-inline-size: 8px !important; min-block-size: 8px !important; background: transparent !important; border: none !important; }
+
+  /* The bar becomes the folder column's top row while the mail tab shows. */
+  :root:has(#tabmail-tabs tab[selected][linkedpanel^="mail3PaneTab"]) {
+    & #navigation-toolbox { background: transparent !important; pointer-events: none !important; position: relative !important; z-index: 2 !important; }
+    & #tabs-toolbar { order: -1 !important; pointer-events: auto !important; background-color: var(--ui-chrome) !important; }
+    & unified-toolbar {
+      pointer-events: auto !important;
+      align-self: flex-start !important;
+      inline-size: var(--calm-folders) !important;
+      block-size: var(--calm-bar) !important;
+      background-color: var(--ui-chrome) !important;
+    }
+    & #unifiedToolbarContainer { inline-size: 100% !important; block-size: 100% !important; }
+    & #unifiedToolbar { padding-inline: 12px 6px !important; gap: 2px !important; block-size: 100% !important; }
+    & #unifiedToolbarContent { flex: 1 1 auto !important; min-inline-size: 0 !important; }
+    & #unifiedToolbarContent > .search-bar { flex: 1 1 auto !important; min-inline-size: 0 !important; max-inline-size: none !important; margin-inline-start: 0 !important; }
+    & #messengerBody { margin-block-start: calc(-1 * var(--calm-bar)) !important; }
+  }
+}
+
 /* 12. Phones ---------------------------------------------------------------- */
 
 /* Narrow windows (a phone in the browser): folders as one scrolling row of chips, the list full
