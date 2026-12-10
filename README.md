@@ -16,7 +16,7 @@ Open [http://127.0.0.1:3001](http://127.0.0.1:3001) to set up Thunderbird. It ke
 
 ## Look
 
-The image brings a calm theme and a phone layout. On the mail tab there is no top bar: the search and the menus sit above the folders, and the message list and the reading pane are rounded cards. Add-on buttons are hidden; add-ons stay under ☰ → Add-ons and Themes, and ☰ → Quit closes Thunderbird. On a narrow screen, folders become a row of chips above the message list, a selected message opens below the list, and every window fills the screen. The theme's stylesheets are copied into the profile's `chrome` folder at every start. To keep your own changes, delete the first line of `userChrome.css` or `userContent.css`. The image's default preferences, such as `yyyy-mm-dd` dates, can be changed in Thunderbird's settings.
+The image keeps Thunderbird's own look. Versions up to 0.4 brought a theme; at start the image removes the copies they left in the profile's `chrome` folder, unless their first line was deleted.
 
 ## Images
 
@@ -28,6 +28,7 @@ Derived images can add policies or run checks before starting Thunderbird:
 
 - Add `policies.json` at `/usr/lib/thunderbird/distribution/`. The image's default preferences are in `/usr/lib/thunderbird/defaults/pref/thunderbird-wland.js`.
 - Replace the entrypoint for startup checks, then finish with `exec /usr/local/bin/thunderbird-wland`.
+- For a theme, copy stylesheets into `/profile/chrome` in that entrypoint and set `toolkit.legacyUserProfileCustomizations.stylesheets` to `true` in a default preferences file.
 
 ## Develop
 
