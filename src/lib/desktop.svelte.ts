@@ -17,7 +17,7 @@ export class Desktop {
   #wl: Wland | undefined;
   #keyboard = new SoftKeyboard();
   #detachKeyboard = () => {};
-  /** Windows already maximized for a phone, so one the user restores stays restored. */
+  /** Windows already fitted to the page, so one the user restores stays restored. */
   #fitted = new Set<string>();
   #changed = () => {};
   #subscribe = createSubscriber((update) => {
@@ -38,7 +38,7 @@ export class Desktop {
       container,
       wasm,
       onWindowsChange: () => {
-        this.#fitToPhone();
+        this.#fit();
         this.#changed();
       },
       onEvent: (event) => this.#onEvent(event),
@@ -47,7 +47,7 @@ export class Desktop {
         if (removed) return wl.dispose();
         this.#wl = wl;
         this.#detachKeyboard = this.#keyboard.attach(wl, container);
-        this.#fitToPhone();
+        this.#fit();
         this.#changed();
       },
       (error: unknown) => {
@@ -57,7 +57,7 @@ export class Desktop {
     );
     const onPhoneChange = () => {
       this.#fitted.clear();
-      this.#fitToPhone();
+      this.#fit();
     };
     phone.addEventListener("change", onPhoneChange);
     return () => {
@@ -69,16 +69,20 @@ export class Desktop {
     };
   };
 
-  /** On a phone, Thunderbird's windows open at desktop sizes: each new one is maximized. */
-  #fitToPhone() {
-    if (!this.#wl || !phone.matches) return;
+  /** Thunderbird opens windows at the sizes it saved. The first window, its main one, fills the
+   * page, as it would when Thunderbird starts again after a restart. On a phone every new window
+   * fills the page. */
+  #fit() {
+    if (!this.#wl) return;
     const windows = this.#wl.windows();
     const open = new Set(windows.map((win) => win.key));
     for (const key of this.#fitted) if (!open.has(key)) this.#fitted.delete(key);
+    let first = this.#fitted.size === 0;
     for (const win of windows) {
       if (this.#fitted.has(win.key)) continue;
       this.#fitted.add(win.key);
-      if (!win.maximized && !win.fullscreen) win.setMaximized(true);
+      if ((first || phone.matches) && !win.maximized && !win.fullscreen) win.setMaximized(true);
+      first = false;
     }
   }
 
